@@ -1,0 +1,14 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "EC-iqfZDxi56LBJPUr9O3"
+uri = "file://guitar-tab-viewer.tar.gz"
+type = "unspecified"
+title = "Guitar Tab Viewer — Full Source Code"
+
+[[outputs]]
+id = "xC6i3bB5Ink2oDY3joQsA"
+uri = "file://project-walkthrough.md"
+type = "text"
+title = "Project Walkthrough Document"
