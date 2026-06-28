@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { FileIcon } from "./file-icon";
+import { AlphaTabPlayer } from "./alphatab-player";
 import {
   Download,
   ExternalLink,
@@ -15,12 +16,23 @@ import {
   Copy,
   Check,
   AlertCircle,
-  Music
+  Music,
+  Star,
+  ListPlus,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useState } from "react";
 import type { GitHubItem } from "@shared/schema";
 import { getFileExtension, getFileCategory } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { useLibrary, type LibraryEntry } from "@/lib/library";
+import { cn } from "@/lib/utils";
 
 interface TabViewerProps {
   file: GitHubItem | null;
@@ -32,11 +44,13 @@ export function TabViewer({ file, owner, repo }: TabViewerProps) {
   const [fontSize, setFontSize] = useState(14);
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
+  const { isFavorite, toggleFavorite, setlists, addToSetlist } = useLibrary();
 
   const ext = file ? getFileExtension(file.name) : '';
   const category = ext ? getFileCategory(ext) : '';
   const isTextBased = ['txt', 'tab', 'cho', 'crd', 'chopro', 'chordpro', 'ly'].includes(ext);
   const isPDF = ext === 'pdf';
+  const isAlphaTab = ['gp3', 'gp4', 'gp5', 'gp6', 'gp7', 'gpx', 'gp', 'musicxml', 'mxl'].includes(ext);
   const isBinary = ['gp3', 'gp4', 'gp5', 'gp6', 'gpx', 'gp', 'ptb', 'pbt', 'pwt', 'mscz', 'mscx', 'tux', 'tef'].includes(ext);
   const isArchive = ['zip', 'rar', 'tar', 'gz', '7z'].includes(ext);
   const needsContent = isTextBased && !isBinary && !isPDF && !isArchive;
@@ -113,6 +127,18 @@ export function TabViewer({ file, owner, repo }: TabViewerProps) {
           <AlertCircle className="h-12 w-12 mb-3 text-destructive" />
           <p className="text-sm" data-testid="text-error">Failed to load file content</p>
         </div>
+      );
+    }
+
+    if (isAlphaTab) {
+      return (
+        <AlphaTabPlayer
+          key={`${owner}/${repo}:${file.path}`}
+          owner={owner}
+          repo={repo}
+          path={file.path}
+          fileName={file.name}
+        />
       );
     }
 
@@ -209,6 +235,58 @@ export function TabViewer({ file, owner, repo }: TabViewerProps) {
         </div>
 
         <div className="flex items-center gap-1">
+          {(() => {
+            const entry: LibraryEntry = {
+              owner,
+              repo,
+              path: file.path,
+              name: file.name,
+              extension: ext,
+            };
+            const favorited = isFavorite(entry);
+            return (
+              <>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => toggleFavorite(entry)}
+                  data-testid="button-favorite"
+                  title={favorited ? "Remove from favorites" : "Add to favorites"}
+                >
+                  <Star className={cn("h-4 w-4", favorited && "fill-yellow-400 text-yellow-400")} />
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" data-testid="button-add-setlist" title="Add to setlist">
+                      <ListPlus className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>Add to setlist</DropdownMenuLabel>
+                    {setlists.length === 0 ? (
+                      <DropdownMenuItem disabled data-testid="menu-no-setlists">
+                        Create one in Library first
+                      </DropdownMenuItem>
+                    ) : (
+                      setlists.map((s) => (
+                        <DropdownMenuItem
+                          key={s.id}
+                          onClick={() => {
+                            addToSetlist(s.id, entry);
+                            toast({ title: "Added to setlist", description: s.name });
+                          }}
+                          data-testid={`menu-setlist-${s.id}`}
+                        >
+                          {s.name}
+                        </DropdownMenuItem>
+                      ))
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <div className="w-px h-6 bg-border mx-1" />
+              </>
+            );
+          })()}
           {isTextBased && (
             <>
               <Button 

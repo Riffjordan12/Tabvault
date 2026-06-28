@@ -19,7 +19,7 @@ export type User = typeof users.$inferSelect;
 
 // Tab file types supported
 export const TAB_FILE_EXTENSIONS = [
-  'gp3', 'gp4', 'gp5', 'gp6', 'gpx', 'gp',
+  'gp3', 'gp4', 'gp5', 'gp6', 'gp7', 'gpx', 'gp',
   'pdf', 'txt', 'tab', 'tux', 'tef',
   'pbt', 'pwt', 'ptb',
   'mscz', 'mscx', 'musicxml', 'mxl', 'xml',
@@ -101,7 +101,7 @@ export function getFileExtension(filename: string): string {
 // Helper to get file type category
 export function getFileCategory(extension: string): string {
   const ext = extension.toLowerCase();
-  if (['gp3', 'gp4', 'gp5', 'gp6', 'gpx', 'gp'].includes(ext)) return 'Guitar Pro';
+  if (['gp3', 'gp4', 'gp5', 'gp6', 'gp7', 'gpx', 'gp'].includes(ext)) return 'Guitar Pro';
   if (['ptb', 'pbt', 'pwt'].includes(ext)) return 'Power Tab';
   if (['mscz', 'mscx', 'musicxml', 'mxl', 'xml'].includes(ext)) return 'MuseScore';
   if (['ly'].includes(ext)) return 'LilyPond';

@@ -5,7 +5,8 @@ import {
   getRepoContents, 
   getFileContent, 
   getRepoInfo, 
-  listUserRepos 
+  listUserRepos,
+  getRawFileBytes
 } from "./github";
 import { isTabFile, getFileExtension } from "@shared/schema";
 
@@ -108,5 +109,81 @@ export async function registerRoutes(
     }
   });
 
+  // Get raw bytes of a file (used by AlphaTab to load Guitar Pro files)
+  app.get('/api/github/raw/:owner/:repo', async (req, res) => {
+    try {
+      const { owner, repo } = req.params;
+      const path = req.query.path as string;
+
+      if (!path) {
+        return res.status(400).json({ error: 'Path is required' });
+      }
+
+      const bytes = await getRawFileBytes(owner, repo, path);
+      res.setHeader('Content-Type', 'application/octet-stream');
+      res.setHeader('Content-Length', bytes.length);
+      res.send(bytes);
+    } catch (error: any) {
+      console.error('Error fetching raw file:', error);
+      res.status(500).json({ error: error.message || 'Failed to fetch file' });
+    }
+  });
+
+  // Search Songsterr's public tab database (proxied to avoid CORS)
+  app.get('/api/songsterr/search', async (req, res) => {
+    try {
+      const pattern = (req.query.pattern as string) || '';
+      if (!pattern.trim()) {
+        return res.json([]);
+      }
+
+      const response = await fetch(
+        `https://www.songsterr.com/api/songs?pattern=${encodeURIComponent(pattern)}`,
+        { headers: { Accept: 'application/json' } },
+      );
+
+      if (!response.ok) {
+        throw new Error(`Songsterr responded with ${response.status}`);
+      }
+
+      const data = await response.json();
+      const results = (Array.isArray(data) ? data : []).map((song: any) => {
+        const artist =
+          typeof song.artist === 'string'
+            ? song.artist
+            : song.artist?.name || 'Unknown';
+        const id = song.songId ?? song.id;
+        return {
+          id,
+          title: song.title,
+          artist,
+          hasChords: !!song.hasChords,
+          hasPlayer: !!song.hasPlayer,
+          instruments: Array.from(
+            new Set(
+              (song.tracks || [])
+                .map((t: any) => t.instrument)
+                .filter(Boolean),
+            ),
+          ).slice(0, 6),
+          url: `https://www.songsterr.com/a/wsa/${slugify(artist)}-${slugify(song.title || '')}-tab-s${id}`,
+        };
+      });
+
+      res.json(results);
+    } catch (error: any) {
+      console.error('Error searching Songsterr:', error);
+      res.status(500).json({ error: error.message || 'Failed to search Songsterr' });
+    }
+  });
+
   return httpServer;
+}
+
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }

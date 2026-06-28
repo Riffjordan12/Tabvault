@@ -1,0 +1,1 @@
+- [Songsterr search API](songsterr-api.md) — use `/api/songs?pattern=`; the `/a/ra/songs.json` path 404s.

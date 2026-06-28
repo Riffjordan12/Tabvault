@@ -3,18 +3,22 @@ import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/s
 import { AppSidebar } from "@/components/app-sidebar";
 import { TabViewer } from "@/components/tab-viewer";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ToolsDialog } from "@/components/tools-dialog";
+import { SongsterrSearch } from "@/components/songsterr-search";
+import { LibraryDialog } from "@/components/library-dialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { 
   Github, 
-  Music,
   ExternalLink
 } from "lucide-react";
 import type { GitHubRepo, GitHubItem } from "@shared/schema";
+import { getFileExtension } from "@shared/schema";
+import { useLibrary, type LibraryEntry } from "@/lib/library";
 
 export default function Home() {
   const [selectedRepo, setSelectedRepo] = useState<GitHubRepo | null>(null);
   const [selectedFile, setSelectedFile] = useState<GitHubItem | null>(null);
+  const { addRecent } = useLibrary();
 
   // Auto-connect to the default repository
   useEffect(() => {
@@ -29,6 +33,19 @@ export default function Home() {
     }
   }, []);
 
+  // Track recently viewed files
+  useEffect(() => {
+    if (selectedFile && selectedFile.type === "file" && selectedRepo) {
+      addRecent({
+        owner: selectedRepo.owner,
+        repo: selectedRepo.name,
+        path: selectedFile.path,
+        name: selectedFile.name,
+        extension: getFileExtension(selectedFile.name),
+      });
+    }
+  }, [selectedFile, selectedRepo, addRecent]);
+
   const handleRepoSelect = (repo: GitHubRepo) => {
     setSelectedRepo(repo);
     setSelectedFile(null);
@@ -38,6 +55,24 @@ export default function Home() {
     if (file.type === 'file') {
       setSelectedFile(file);
     }
+  };
+
+  const handleLibrarySelect = (entry: LibraryEntry) => {
+    setSelectedRepo({
+      owner: entry.owner,
+      name: entry.repo,
+      fullName: `${entry.owner}/${entry.repo}`,
+      defaultBranch: "main",
+    });
+    setSelectedFile({
+      name: entry.name,
+      path: entry.path,
+      sha: "",
+      size: 0,
+      type: "file",
+      downloadUrl: `https://raw.githubusercontent.com/${entry.owner}/${entry.repo}/HEAD/${entry.path}`,
+      extension: entry.extension,
+    });
   };
 
   const sidebarStyle = {
@@ -74,11 +109,9 @@ export default function Home() {
               )}
             </div>
             <div className="flex items-center gap-2">
-              {selectedFile && (
-                <Badge variant="secondary" className="hidden sm:flex">
-                  Viewing: {selectedFile.name}
-                </Badge>
-              )}
+              <SongsterrSearch />
+              <ToolsDialog />
+              <LibraryDialog onSelectEntry={handleLibrarySelect} />
               <ThemeToggle />
             </div>
           </header>

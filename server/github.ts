@@ -70,6 +70,35 @@ export async function getFileContent(owner: string, repo: string, path: string) 
   return response.data;
 }
 
+// Get the raw bytes of a file (for binary formats like Guitar Pro)
+export async function getRawFileBytes(
+  owner: string,
+  repo: string,
+  path: string,
+): Promise<Buffer> {
+  const octokit = await getUncachableGitHubClient();
+
+  const response = await octokit.repos.getContent({ owner, repo, path });
+  const data = response.data;
+
+  if (Array.isArray(data) || data.type !== "file") {
+    throw new Error("Path is not a file");
+  }
+
+  // Small files (<1MB) include base64 content directly
+  if (data.content) {
+    return Buffer.from(data.content, "base64");
+  }
+
+  // Larger files: fetch the blob by sha (supports up to 100MB)
+  const blob = await octokit.git.getBlob({
+    owner,
+    repo,
+    file_sha: data.sha,
+  });
+  return Buffer.from(blob.data.content, blob.data.encoding as BufferEncoding);
+}
+
 // Get repository info
 export async function getRepoInfo(owner: string, repo: string) {
   const octokit = await getUncachableGitHubClient();

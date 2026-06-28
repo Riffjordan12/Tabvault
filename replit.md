@@ -1,6 +1,6 @@
 # Guitar Tab Viewer
 
-A web application for viewing and managing guitar tabs from GitHub repositories. Supports various tab file formats including Guitar Pro (GP3-GP6), PDF, TXT, ChordPro, MuseScore, LilyPond, Power Tab, and more.
+A web application for viewing and managing guitar tabs from GitHub repositories. Supports various tab file formats including Guitar Pro (GP3-GP7), PDF, TXT, ChordPro, MuseScore, LilyPond, Power Tab, and more. Guitar Pro files render and play directly in the browser via AlphaTab.
 
 ## Overview
 
@@ -8,9 +8,22 @@ This application allows users to:
 - Connect to any GitHub repository containing guitar tabs
 - Browse files and folders in a tree-style file browser
 - View text-based tab files (.txt, .tab, .chordpro, etc.) with syntax highlighting
-- Download binary tab files (Guitar Pro, PDF, archives) for use with dedicated applications
+- **Render and play Guitar Pro files in the browser** (interactive notation + audio playback via AlphaTab)
+- Download other binary tab files (Power Tab, PDF, archives) for use with dedicated applications
 - Switch between light and dark themes
 - Search and filter files within the repository
+
+### Practice & Discovery Tools
+- **AlphaTab player**: renders Guitar Pro (.gp3–.gp7, .gpx, .gp) and MusicXML files as
+  interactive notation with playback — play/pause/stop, metronome, count-in, speed control,
+  looping, per-track selection, page/horizontal layout, zoom, and print.
+- **Tools dialog** (header): in-browser chromatic Guitar Tuner (mic), Metronome (tap tempo +
+  time signatures), Chord Library (SVG diagrams), Scale/Fretboard Visualizer, and a Capo &
+  Transpose helper.
+- **Find Tabs dialog** (header): searches the Songsterr database via a backend proxy, with
+  quick links to Ultimate Guitar, Songsterr, GuitarProTabs, and 911Tabs.
+- **Library** (header): favorites, recently viewed, and user-built setlists — all persisted in
+  the browser via localStorage. Favorite and add-to-setlist controls live in the viewer header.
 
 ## Project Structure
 
@@ -67,7 +80,9 @@ This application allows users to:
 | GET | `/api/github/repos` | List authenticated user's repositories |
 | GET | `/api/github/repo/:owner/:repo` | Get repository information |
 | GET | `/api/github/contents/:owner/:repo?path=` | Get directory contents |
-| GET | `/api/github/file/:owner/:repo?path=` | Get file content |
+| GET | `/api/github/file/:owner/:repo?path=` | Get file content (text) |
+| GET | `/api/github/raw/:owner/:repo?path=` | Get raw file bytes (for AlphaTab rendering) |
+| GET | `/api/songsterr/search?pattern=` | Proxy search of the Songsterr song database |
 
 ## Supported File Types
 
@@ -97,6 +112,11 @@ This application allows users to:
 - Tab viewer with text display and download prompts
 - Dark/light theme support
 - Repository selector dialog
+- AlphaTab integration: in-browser Guitar Pro rendering + playback (transport, metronome,
+  count-in, speed, loop, track selection, layout, zoom, print)
+- Practice tools: guitar tuner, metronome, chord library, scale visualizer, capo/transpose
+- Songsterr search (proxied) + quick links to other tab sites
+- Library utilities: favorites, recently viewed, and setlists (localStorage)
 
 ## Development
 
